@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  # MongoDB database for persisting monitor and incident data
+  mongo:
+    image: mongo:5
+    container_name: checkmate-mongo
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+
+  # Redis for caching and real-time updates
+  redis:
+    image: redis:7-alpine
+    container_name: checkmate-redis
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+
+  # Main Checkmate application
+  checkmate:
+    image: ghcr.io/bluewave-labs/checkmate:latest
+    container_name: checkmate
+    restart: unless-stopped
+    ports:
+      - "52345:52345"
+    environment:
+      - DATABASE_URL=mongodb://mongo:27017/checkmate
+      - REDIS_URL=redis://redis:6379
+      # Update these if you are using a custom domain or remote IP
+      - UPTIME_APP_API_BASE_URL=http://localhost:52345/api/v1
+      - UPTIME_APP_CLIENT_HOST=http://localhost:52345
+      - CLIENT_HOST=http://localhost:52345
+    depends_on:
+      - mongo
+      - redis
+    # Uncomment the following volume to monitor Docker containers on the host
+    # volumes:
+    #   - /var/run/docker.sock:/var/run/docker.sock:ro
+
+volumes:
+  mongo_data:
+  redis_data:
